@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ByteBazaar{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#1E40AF',
+                        accent: '#F59E0B'
+                    }
+                }
+            }
+        }
+    </script>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-2xl font-bold text-primary">ByteBazaar</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-medium">Home</a>
+                    <a href="/search/" class="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-medium">Search</a>
+                    <a href="/compare/" class="text-gray-700 hover:text-primary px-3 py-2 rounded-md text-sm font-medium">Compare</a>
+                    <div id="auth-buttons" class="flex items-center space-x-2">
+                        <a href="/login/" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-300">Login</a>
+                        <a href="/signup/" class="bg-primary text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-secondary">Sign Up</a>
+                    </div>
+                    <div id="user-menu" class="hidden flex items-center space-x-2">
+                        <span id="username" class="text-gray-700"></span>
+                        <button id="logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-600">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 px-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="max-w-7xl mx-auto py-8 px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">ByteBazaar</h3>
+                    <p class="text-gray-300">Compare PC parts and find the best deals for your next build.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Quick Links</h3>
+                    <ul class="space-y-2">
+                        <li><a href="/" class="text-gray-300 hover:text-white">Home</a></li>
+                        <li><a href="/search/" class="text-gray-300 hover:text-white">Search Products</a></li>
+                        <li><a href="/compare/" class="text-gray-300 hover:text-white">Compare</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Categories</h3>
+                    <ul class="space-y-2">
+                        <li><a href="/search/?category=cpu" class="text-gray-300 hover:text-white">CPUs</a></li>
+                        <li><a href="/search/?category=gpu" class="text-gray-300 hover:text-white">GPUs</a></li>
+                        <li><a href="/search/?category=ram" class="text-gray-300 hover:text-white">RAM</a></li>
+                        <li><a href="/search/?category=motherboard" class="text-gray-300 hover:text-white">Motherboards</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center">
+                <p class="text-gray-300">&copy; 2025 ByteBazaar. Made by TE IT B students.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

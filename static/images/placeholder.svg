@@ -1,0 +1,13 @@
+<svg width="300" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100%" height="100%" fill="#E5E7EB"/>
+  <text x="50%" y="45%" dominant-baseline="middle" text-anchor="middle" fill="#9CA3AF" font-family="Arial, sans-serif" font-size="16">
+    No Image
+  </text>
+  <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#9CA3AF" font-family="Arial, sans-serif" font-size="14">
+    Available
+  </text>
+  <rect x="110" y="100" width="80" height="60" fill="#D1D5DB" rx="4"/>
+  <circle cx="125" cy="115" r="8" fill="#9CA3AF"/>
+  <polygon points="115,155 145,125 175,155" fill="#9CA3AF"/>
+  <polygon points="135,155 160,135 185,155" fill="#B0B5BC"/>
+</svg>

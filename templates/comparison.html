@@ -1,0 +1,468 @@
+{% extends 'base.html' %}
+
+{% block title %}Compare Products - ByteBazaar{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">Compare Products</h1>
+    <p class="text-gray-600">Select products to compare their specifications side by side</p>
+</div>
+
+<!-- Comparison Controls -->
+<div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+    <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+        <div class="flex-1">
+            <h3 class="text-lg font-semibold mb-2">Add Products to Compare</h3>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="product-search" placeholder="Search for products..." 
+                       class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                <button id="search-btn" class="bg-primary text-white px-6 py-2 rounded-lg hover:bg-secondary transition-colors">
+                    Search
+                </button>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button id="clear-all" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                Clear All
+            </button>
+            <button id="save-comparison" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                Save Comparison
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Search Results Modal -->
+<div id="search-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg max-w-4xl w-full max-h-96 overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold">Select Products to Compare</h3>
+                    <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="search-results" class="space-y-2">
+                    <!-- Search results will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comparison Table -->
+<div id="comparison-container" class="bg-white rounded-lg shadow-lg overflow-hidden">
+    <div id="empty-state" class="text-center py-12">
+        <div class="text-6xl mb-4">🔍</div>
+        <h3 class="text-xl font-semibold text-gray-700 mb-2">No Products Selected</h3>
+        <p class="text-gray-500 mb-4">Search and add products to start comparing</p>
+        <button id="start-comparison" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-secondary transition-colors">
+            Start Comparing
+        </button>
+    </div>
+
+    <div id="comparison-table" class="hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-sm font-medium text-gray-700">Specification</th>
+                        <th id="product-1-header" class="px-6 py-4 text-center text-sm font-medium text-gray-700">
+                            <!-- Product 1 header -->
+                        </th>
+                        <th id="product-2-header" class="px-6 py-4 text-center text-sm font-medium text-gray-700">
+                            <!-- Product 2 header -->
+                        </th>
+                        <th id="product-3-header" class="px-6 py-4 text-center text-sm font-medium text-gray-700">
+                            <!-- Product 3 header -->
+                        </th>
+                        <th id="product-4-header" class="px-6 py-4 text-center text-sm font-medium text-gray-700">
+                            <!-- Product 4 header -->
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="comparison-tbody" class="divide-y divide-gray-200">
+                    <!-- Comparison rows will be generated here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Saved Comparisons -->
+<div id="saved-comparisons" class="mt-8 bg-white rounded-lg shadow-lg p-6">
+    <h3 class="text-lg font-semibold mb-4">Your Saved Comparisons</h3>
+    <div id="saved-comparisons-list" class="space-y-4">
+        <!-- Saved comparisons will be loaded here -->
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedProducts = [];
+let allProducts = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Load saved comparisons
+    loadSavedComparisons();
+    
+    // Event listeners
+    document.getElementById('start-comparison').addEventListener('click', function() {
+        document.getElementById('search-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-modal').addEventListener('click', function() {
+        document.getElementById('search-modal').classList.add('hidden');
+    });
+
+    document.getElementById('search-btn').addEventListener('click', function() {
+        searchProducts();
+    });
+
+    document.getElementById('product-search').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchProducts();
+        }
+    });
+
+    document.getElementById('clear-all').addEventListener('click', function() {
+        clearAllProducts();
+    });
+
+    document.getElementById('save-comparison').addEventListener('click', function() {
+        saveComparison();
+    });
+
+    // Close modal when clicking outside
+    document.getElementById('search-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.add('hidden');
+        }
+    });
+});
+
+async function searchProducts() {
+    const searchTerm = document.getElementById('product-search').value;
+    if (!searchTerm.trim()) return;
+
+    try {
+        const response = await fetch(`/api/search-compare/?q=${encodeURIComponent(searchTerm)}`);
+        const data = await response.json();
+        allProducts = data.products || [];
+        displaySearchResults(allProducts);
+        document.getElementById('search-modal').classList.remove('hidden');
+    } catch (error) {
+        console.error('Error searching products:', error);
+    }
+}
+
+function displaySearchResults(products) {
+    const container = document.getElementById('search-results');
+    container.innerHTML = '';
+
+    if (products.length === 0) {
+        container.innerHTML = '<div class="text-center py-4 text-gray-500">No products found</div>';
+        return;
+    }
+
+    products.forEach(product => {
+        const productItem = createProductItem(product);
+        container.appendChild(productItem);
+    });
+}
+
+function createProductItem(product) {
+    const item = document.createElement('div');
+    item.className = 'flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50';
+    
+    const isSelected = selectedProducts.some(p => p.id === product.id);
+    
+    item.innerHTML = `
+        <div class="flex items-center space-x-4">
+            <img src="${product.image_url || '/static/images/placeholder.svg'}" 
+                 alt="${product.name}" 
+                 class="w-16 h-16 object-cover rounded-lg"
+                 onerror="this.src='/static/images/placeholder.svg'">
+            <div>
+                <h4 class="font-semibold">${product.name}</h4>
+                <p class="text-gray-600 text-sm">${product.brand} - ₹${product.price?.toLocaleString() || 'N/A'}</p>
+            </div>
+        </div>
+        <button onclick="toggleProduct(${product.id})" 
+                class="px-4 py-2 rounded-lg ${isSelected ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-primary text-white hover:bg-secondary'}">
+            ${isSelected ? 'Remove' : 'Add'}
+        </button>
+    `;
+    
+    return item;
+}
+
+function toggleProduct(productId) {
+    const product = allProducts.find(p => p.id === productId);
+    if (!product) return;
+
+    const existingIndex = selectedProducts.findIndex(p => p.id === productId);
+    
+    if (existingIndex >= 0) {
+        // Remove product
+        selectedProducts.splice(existingIndex, 1);
+    } else if (selectedProducts.length < 4) {
+        // Add product (max 4)
+        selectedProducts.push(product);
+    } else {
+        alert('You can compare up to 4 products at once');
+        return;
+    }
+
+    updateComparisonDisplay();
+    displaySearchResults(allProducts); // Refresh search results to update button states
+}
+
+function updateComparisonDisplay() {
+    const emptyState = document.getElementById('empty-state');
+    const comparisonTable = document.getElementById('comparison-table');
+
+    if (selectedProducts.length === 0) {
+        emptyState.classList.remove('hidden');
+        comparisonTable.classList.add('hidden');
+    } else {
+        emptyState.classList.add('hidden');
+        comparisonTable.classList.remove('hidden');
+        generateComparisonTable();
+    }
+}
+
+function generateComparisonTable() {
+    // Update headers
+    for (let i = 1; i <= 4; i++) {
+        const header = document.getElementById(`product-${i}-header`);
+        if (i <= selectedProducts.length) {
+            const product = selectedProducts[i - 1];
+            header.innerHTML = `
+                <div class="text-center">
+                    <img src="${product.image_url || '/static/images/placeholder.svg'}" 
+                         alt="${product.name}" 
+                         class="w-16 h-16 object-cover mx-auto mb-2 rounded-lg"
+                         onerror="this.src='/static/images/placeholder.svg'">
+                    <div class="font-semibold">${product.name}</div>
+                    <div class="text-sm text-gray-600">${product.brand}</div>
+                    <div class="text-sm font-bold text-primary">₹${product.price?.toLocaleString() || 'N/A'}</div>
+                    <button onclick="removeProduct(${i - 1})" 
+                            class="mt-2 text-red-500 hover:text-red-700 text-sm">
+                        Remove
+                    </button>
+                </div>
+            `;
+        } else {
+            header.innerHTML = '';
+        }
+    }
+
+    // Generate comparison rows
+    const tbody = document.getElementById('comparison-tbody');
+    tbody.innerHTML = '';
+
+    // Get all unique specifications
+    const allSpecs = new Set();
+    selectedProducts.forEach(product => {
+        Object.keys(product.specifications || {}).forEach(spec => {
+            allSpecs.add(spec);
+        });
+    });
+
+    // Create rows for each specification
+    allSpecs.forEach(spec => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="px-6 py-4 text-sm font-medium text-gray-700">${spec.replace(/_/g, ' ').toUpperCase()}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${selectedProducts[0]?.specifications?.[spec] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${selectedProducts[1]?.specifications?.[spec] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${selectedProducts[2]?.specifications?.[spec] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${selectedProducts[3]?.specifications?.[spec] || '-'}</td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    // Add basic info rows
+    const basicInfo = [
+        { label: 'Name', key: 'name' },
+        { label: 'Brand', key: 'brand' },
+        { label: 'Price', key: 'price', format: (value) => value ? `₹${Number(value).toLocaleString()}` : 'N/A' },
+        { label: 'Category', key: 'category' },
+        { label: 'Description', key: 'description' }
+    ];
+
+    basicInfo.forEach(info => {
+        const row = document.createElement('tr');
+        row.className = 'bg-gray-50';
+        row.innerHTML = `
+            <td class="px-6 py-4 text-sm font-medium text-gray-700">${info.label}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${info.format ? info.format(selectedProducts[0]?.[info.key]) : selectedProducts[0]?.[info.key] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${info.format ? info.format(selectedProducts[1]?.[info.key]) : selectedProducts[1]?.[info.key] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${info.format ? info.format(selectedProducts[2]?.[info.key]) : selectedProducts[2]?.[info.key] || '-'}</td>
+            <td class="px-6 py-4 text-center text-sm text-gray-600">${info.format ? info.format(selectedProducts[3]?.[info.key]) : selectedProducts[3]?.[info.key] || '-'}</td>
+        `;
+        tbody.insertBefore(row, tbody.firstChild);
+    });
+}
+
+function removeProduct(index) {
+    selectedProducts.splice(index, 1);
+    updateComparisonDisplay();
+}
+
+function clearAllProducts() {
+    selectedProducts = [];
+    updateComparisonDisplay();
+}
+
+async function saveComparison() {
+    if (selectedProducts.length < 2) {
+        alert('Please select at least 2 products to save a comparison');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/comparisons/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+                name: `Comparison ${new Date().toLocaleDateString()}`,
+                product_ids: selectedProducts.map(p => p.id)
+            })
+        });
+
+        if (response.ok) {
+            alert('Comparison saved successfully!');
+            loadSavedComparisons();
+        } else {
+            const error = await response.json();
+            alert('Error saving comparison: ' + (error.error || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error saving comparison:', error);
+        alert('Error saving comparison. Please try again.');
+    }
+}
+
+async function loadSavedComparisons() {
+    try {
+        const response = await fetch('/api/comparisons/');
+        
+        // Handle unauthenticated users
+        if (response.status === 401 || response.status === 403) {
+            const container = document.getElementById('saved-comparisons-list');
+            container.innerHTML = '<p class="text-gray-500">Please <a href="/login/" class="text-primary hover:underline">login</a> to save and view comparisons.</p>';
+            return;
+        }
+        
+        const comparisons = await response.json();
+        
+        const container = document.getElementById('saved-comparisons-list');
+        container.innerHTML = '';
+
+        if (!Array.isArray(comparisons) || comparisons.length === 0) {
+            container.innerHTML = '<p class="text-gray-500">No saved comparisons yet.</p>';
+            return;
+        }
+
+        comparisons.forEach(comparison => {
+            const comparisonItem = createSavedComparisonItem(comparison);
+            container.appendChild(comparisonItem);
+        });
+    } catch (error) {
+        console.error('Error loading saved comparisons:', error);
+    }
+}
+
+function createSavedComparisonItem(comparison) {
+    const item = document.createElement('div');
+    item.className = 'flex items-center justify-between p-4 border border-gray-200 rounded-lg';
+    
+    // API returns 'listings' not 'products'
+    const listingsCount = (comparison.listings || comparison.products || []).length;
+    
+    item.innerHTML = `
+        <div>
+            <h4 class="font-semibold">${comparison.name}</h4>
+            <p class="text-gray-600 text-sm">${listingsCount} products • ${new Date(comparison.created_at).toLocaleDateString()}</p>
+        </div>
+        <div class="flex space-x-2">
+            <button onclick="loadComparison(${comparison.id})" 
+                    class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-secondary transition-colors">
+                Load
+            </button>
+            <button onclick="deleteComparison(${comparison.id})" 
+                    class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                Delete
+            </button>
+        </div>
+    `;
+    
+    return item;
+}
+
+async function loadComparison(comparisonId) {
+    try {
+        const response = await fetch(`/api/comparisons/${comparisonId}/`);
+        const comparison = await response.json();
+        
+        // API returns 'listings' not 'products'
+        selectedProducts = comparison.listings || comparison.products || [];
+        updateComparisonDisplay();
+        
+        // Close modal if open
+        document.getElementById('search-modal').classList.add('hidden');
+    } catch (error) {
+        console.error('Error loading comparison:', error);
+        alert('Error loading comparison. Please try again.');
+    }
+}
+
+async function deleteComparison(comparisonId) {
+    if (!confirm('Are you sure you want to delete this comparison?')) return;
+
+    try {
+        const response = await fetch(`/api/comparisons/${comparisonId}/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            credentials: 'include'
+        });
+
+        if (response.ok) {
+            loadSavedComparisons();
+        } else {
+            alert('Error deleting comparison. Please try again.');
+        }
+    } catch (error) {
+        console.error('Error deleting comparison:', error);
+        alert('Error deleting comparison. Please try again.');
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

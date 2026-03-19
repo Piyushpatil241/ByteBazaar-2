@@ -1,0 +1,4 @@
+2025-10-27 01:45:28,706 | INFO     | Starting flatten + normalize -> combined.json
+2025-10-27 01:45:29,003 | INFO     | Flattened 9371 total listings from C:\Users\Anish\Desktop\ByteBazaar\Combined_data
+2025-10-27 01:45:29,153 | INFO     | Wrote combined file: C:\Users\Anish\Desktop\ByteBazaar\Combined_data\combined.json (items=9371)
+2025-10-27 01:45:29,154 | INFO     | Done. Total flattened listings: 9371
